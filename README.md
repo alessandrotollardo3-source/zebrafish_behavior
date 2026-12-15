@@ -43,3 +43,12 @@ config/     parameters, exclusion list, metadata
 src/        analysis scripts
 notebooks/  exploration
 ```
+
+## Upstream pipeline (video → bouts.csv)
+
+- Pose estimation: SLEAP (sleap-nn 0.3.5), model with 12 points: Head, Swim_Bladder, Tail_0–9; trained models on the NAS
+- Conversion: `src/slp_to_lp.py` (SLEAP .slp → Lightning Pose CSV format)
+- Classification: Megabouts 0.1.2 via BehaviorScreen, fork
+  https://github.com/alessandrotollardo3-source/BehaviorScreen, branch `alessandro-zebvr-format`, commit `c5ff5b6`
+  (`exclude_CS=False`; capture swims are removed later in `analyze_fed_unfed.py`)
+- Batch run: `src/prelim_exp.sh <experiment folder on NAS>`
