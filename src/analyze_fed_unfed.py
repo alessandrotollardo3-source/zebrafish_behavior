@@ -10,7 +10,7 @@ What it does (same definitions as the methods doc "metodi-analisi-fed-unfed"):
   1. Reads one or more bouts.csv files; one fish = one value of the `file` column.
      Condition (fed/unfed) and recording date are read from that name.
   2. Keeps bouts with classifier probability > 0.5 and without head/tail inversion
-     (heading_flip == False); drops fish listed in --exclude.
+     (heading_flip == False); removes capture swims (categories 3, 4); drops fish listed in --exclude.
   3. Prey presentations come from the fixed ZebVR protocol: 600 s dark baseline, then
      for each prey size a 20 s presentation at onset 600+100k s and another at 640+100k s.
      Size and side of each presentation are read from the data (stim == 6 rows).
@@ -41,6 +41,10 @@ from statsmodels.stats.multitest import multipletests
 # ---------------------------------------------------------------- settings
 PROBA_MIN = 0.5            # same filter as BehaviorScreen heatmaps
 EXCLUDE_HEADING_FLIP = True  # drop bouts with head/tail inversion in tracking (heading_flip == True)
+# Bout categories removed before analysis. 3 = short capture swim, 4 = long capture swim.
+# Removed here, after classification, NOT with Megabouts' exclude_CS=True: that option sets the
+# capture-swim logits to -inf, so those bouts are reassigned to another category (e.g. J-turn).
+EXCLUDE_CATEGORIES = [3, 4]
 BASELINE_END_S = 600.0     # first 600 s = dark baseline
 PRESENTATION_S = 20.0      # each prey presentation lasts 20 s
 PREY_STIM_CODE = 6         # value of `stim` during prey presentations
@@ -90,6 +94,9 @@ def load_bouts(paths, exclude_path=None):
     n_flip = int(df["heading_flip"].astype(bool).sum())
     if EXCLUDE_HEADING_FLIP:
         df = df[~df["heading_flip"].astype(bool)]
+    n_before_cat = len(df)
+    n_cat_excl = int(df["category"].isin(EXCLUDE_CATEGORIES).sum())
+    df = df[~df["category"].isin(EXCLUDE_CATEGORIES)]
     df = df.merge(fish_info, on="fish", how="left")
 
     log = [
@@ -98,8 +105,10 @@ def load_bouts(paths, exclude_path=None):
         f"Kept fish per condition: {fish_info['condition'].value_counts().to_dict()}",
         f"Kept fish per day: {fish_info.groupby(['day', 'condition']).size().to_dict()}",
         f"Bouts: {n_bouts_all} in data; {n_flip} with head/tail inversion (heading_flip) "
-        f"{'removed' if EXCLUDE_HEADING_FLIP else 'kept'}; {len(df)} kept after fish exclusion, "
-        f"proba > {PROBA_MIN}{' and heading_flip' if EXCLUDE_HEADING_FLIP else ''}",
+        f"{'removed' if EXCLUDE_HEADING_FLIP else 'kept'}; {n_before_cat} kept after fish exclusion, "
+        f"proba > {PROBA_MIN}{' and heading_flip' if EXCLUDE_HEADING_FLIP else ''}; "
+        f"of those, {n_cat_excl} in excluded categories "
+        f"{[CATEGORY_NAMES[c] for c in EXCLUDE_CATEGORIES]} removed -> {len(df)} analysed",
     ]
     return df, fish_info, log
 
