@@ -21,16 +21,17 @@ python src/analyze_fed_unfed.py \
 ```
 
 `config/excluded_fish.csv` lists fish to drop (column `fish` = exact fish name, column `reason`),
-e.g. fish with > 70% interpolated frames in the SLEAP → Lightning Pose conversion report.
+e.g. fish with > 40% interpolated frames in the SLEAP → Lightning Pose conversion report.
 
 Outputs in `--out`:
 
-- `stats_summary.txt`: fish counts, main GEE results, per-size contrasts, Mann-Whitney tests
-- `stats_tests.csv`, `stats_by_prey_size.csv`: the same numbers as tables
-- `per_fish_summary.csv`: one row per fish (bout rates, J-turn share, response rate)
-- `jturn_counts_per_presentation.csv`: J-turn counts (all, ipsi, contra) per fish and presentation
+- `stats_summary.txt`: fish counts, main GEE results, contrasts by prey size and by time bin
+- `stats_tests.csv`: overall effect and interactions (condition × size, × day, × time)
+- `stats_by_prey_size.csv`, `stats_by_time_bin.csv`: unfed/fed rate ratio for each size and each 2 s bin
 - `protocol_schedule.csv`: prey presentations as read from the data (onset, diameter, side)
-- `jturn_rate_by_prey_size.png`, `jturn_share_change.png`
+- For each behaviour (`jturn_ipsi`, `routine_turn_contra`):
+  - `*_counts_per_size.csv`, `*_counts_per_time_bin.csv`: counts per fish
+  - `*_by_prey_size.png`, `*_time_course.png`: figures
 
 Methods are described in the project doc "metodi-analisi-fed-unfed".
 
