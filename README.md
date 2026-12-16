@@ -1,8 +1,6 @@
 # zebrafish_behavior
 
-Analysis code for zebrafish larval behaviour (Baier lab, MPI for Biological Intelligence).
-Data are not stored here: raw videos, tracking files and `bouts.csv` live on the NAS.
-
+Analysis code for zebrafish larval behaviour 
 ## Setup (once per computer)
 
 ```bash
