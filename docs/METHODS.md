@@ -50,7 +50,7 @@ Bouts from the same fish are not independent: an active fish makes many bouts of
 - Time as a category (10 bins of 2 s): unfed/fed RR for each bin, corrected with Benjamini–Hochberg over the 10 bins (reported in `stats_by_time_bin.csv`, not in the figures).
 
 ### Statistics shown in the figures
-- **By prey size:** if the condition × size interaction is significant (p < 0.05), the figure shows its p-value and stars for each size (q). Otherwise it shows only the overall RR with 95% CI and p-value: without an interaction, stars on single sizes would wrongly suggest that the effect is limited to those sizes.
+- **By prey size:** stars for each size (q), plus the overall RR with 95% CI and p-value, and the p-value of the condition × size interaction. If the interaction is not significant, stars on single sizes do not show that the effect is limited to those sizes.
 - **Time course:** only the p-value of the condition × time interaction.
 - All contrasts by size and by bin are in `stats_by_prey_size.csv` and `stats_by_time_bin.csv`.
 

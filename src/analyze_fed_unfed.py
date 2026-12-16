@@ -69,7 +69,6 @@ BEHAVIOURS = {
 }
 
 FED_COLOR, UNFED_COLOR = "#ED1C24", "#22AAE1"  # as in Zaupa et al. 2024, Neuron (fed red, not fed blue)
-ALPHA = 0.05   # per-size stars are drawn only if the condition x size interaction is below this
 
 # test names in stats_tests.csv, also used to annotate the figures
 TEST_OVERALL = "GEE Poisson, unfed/fed, all sizes"
@@ -302,8 +301,7 @@ def _p_text(p):
 def plot_per_size(ps, by_size, tests, key, out):
     """Rate per prey size: individual fish (faint points) and mean ± SEM across fish.
 
-    Annotation: if the condition x size interaction is significant, its p value and per-size stars
-    (BH q); otherwise only the overall unfed/fed rate ratio, with no per-size stars.
+    Annotation: per-size stars (BH q), overall unfed/fed rate ratio and condition x size interaction.
     """
     _style()
     ylabel, stem = BEHAVIOURS[key][2], BEHAVIOURS[key][3]
@@ -322,18 +320,14 @@ def plot_per_size(ps, by_size, tests, key, out):
         ax.errorbar(x, g.mean().reindex(sizes), yerr=g.sem().reindex(sizes), fmt=mk + "-",
                     color=col, ms=4, lw=1.2, capsize=2, label=cond, zorder=3)
     ymax = ps["rate"].max()
-    ax.set_ylim(-0.02 * ymax, ymax * 1.25)
+    ax.set_ylim(-0.02 * ymax, ymax * 1.35)
+    for i, sz in enumerate(sizes):
+        q = by_size.loc[np.isclose(by_size["prey_diameter_mm"], sz), "q_BH"].iloc[0]
+        ax.text(i, ymax * 1.04, _stars(q), ha="center", va="bottom", fontsize=8)
     tests = tests.set_index("test")
-    p_int = tests.loc[TEST_SIZE_INTERACTION, "p"]
-    if p_int < ALPHA:
-        for i, sz in enumerate(sizes):
-            q = by_size.loc[np.isclose(by_size["prey_diameter_mm"], sz), "q_BH"].iloc[0]
-            ax.text(i, ymax * 1.04, _stars(q), ha="center", va="bottom", fontsize=8)
-        note = f"condition × size: {_p_text(p_int)}"
-    else:
-        t = tests.loc[TEST_OVERALL]
-        note = (f"unfed/fed = {t['estimate']:.2f} [{t['ci_low']:.2f}–{t['ci_high']:.2f}], "
-                f"{_p_text(t['p'])}")
+    t = tests.loc[TEST_OVERALL]
+    note = (f"unfed/fed = {t['estimate']:.2f} [{t['ci_low']:.2f}–{t['ci_high']:.2f}], {_p_text(t['p'])}\n"
+            f"condition × size: {_p_text(tests.loc[TEST_SIZE_INTERACTION, 'p'])}")
     ax.text(0.98, 1.0, note, transform=ax.transAxes, ha="right", va="top", fontsize=7)
     ax.set_xticks(x, [f"{s:g}" for s in sizes])
     ax.set_xlabel("Prey diameter (mm)")
