@@ -70,6 +70,10 @@ BEHAVIOURS = {
 
 FED_COLOR, UNFED_COLOR = "#ED1C24", "#22AAE1"  # as in Zaupa et al. 2024, Neuron (fed red, not fed blue)
 
+# Top of the y axis in the prey size figures (None = all points in range). Fish above it are drawn as
+# triangles on the top edge; means, SEM and statistics always include them.
+RATE_AXIS_MAX = {"jturn_ipsi": 0.6, "rt_contra": None}
+
 # test names in stats_tests.csv, also used to annotate the figures
 TEST_OVERALL = "GEE Poisson, unfed/fed, all sizes"
 TEST_SIZE_INTERACTION = "GEE Poisson, condition x size interaction"
@@ -309,30 +313,41 @@ def plot_per_size(ps, by_size, tests, key, out):
     sizes = sorted(ps["prey_diameter_mm"].unique())
     x = np.arange(len(sizes))
     rng = np.random.default_rng(0)
+    cap = RATE_AXIS_MAX[key]
     fig, ax = plt.subplots(figsize=(3.5, 2.6))
     for cond, col, mk in GROUPS:
         # means of both groups sit on the size tick; only the single-fish points are set side by side
         dx = -0.13 if cond == "fed" else 0.13
         d = ps[ps["condition"] == cond]
         xi = x[np.searchsorted(sizes, d["prey_diameter_mm"])] + dx + rng.uniform(-0.06, 0.06, len(d))
-        ax.scatter(xi, d["rate"], s=4, color=col, alpha=0.35, linewidths=0, zorder=1)
+        above = d["rate"].to_numpy() > (np.inf if cap is None else cap)
+        ax.scatter(xi[~above], d["rate"][~above], s=4, color=col, alpha=0.35, linewidths=0, zorder=1)
+        for i, sz in enumerate(sizes):   # side by side, so that each one can be counted
+            n = int((above & np.isclose(d["prey_diameter_mm"], sz)).sum())
+            ax.scatter(i + dx + 0.13 * (np.arange(n) - (n - 1) / 2), np.full(n, (cap or 0) * 1.04), s=10,
+                       marker="^", color=col, alpha=0.7, linewidths=0, zorder=4, clip_on=False)
         g = d.groupby("prey_diameter_mm")["rate"]
         ax.errorbar(x, g.mean().reindex(sizes), yerr=g.sem().reindex(sizes), fmt=mk + "-",
                     color=col, ms=4, lw=1.2, capsize=2, label=cond, zorder=3)
     ymax = ps["rate"].max()
-    ax.set_ylim(-0.02 * ymax, ymax * 1.35)
+    if cap is None:   # stars and tests inside the axes, above the points
+        ax.set_ylim(-0.02 * ymax, ymax * 1.35)
+        y_stars, y_note, y_legend = ymax * 1.04, 1.0, 1.0
+    else:             # stars and tests above the axes
+        ax.set_ylim(-0.02 * cap, cap * 1.04)
+        y_stars, y_note, y_legend = cap * 1.07, 1.25, 1.24
     for i, sz in enumerate(sizes):
         q = by_size.loc[np.isclose(by_size["prey_diameter_mm"], sz), "q_BH"].iloc[0]
-        ax.text(i, ymax * 1.04, _stars(q), ha="center", va="bottom", fontsize=8)
+        ax.text(i, y_stars, _stars(q), ha="center", va="bottom", fontsize=8)
     tests = tests.set_index("test")
     t = tests.loc[TEST_OVERALL]
     note = (f"unfed/fed = {t['estimate']:.2f} [{t['ci_low']:.2f}–{t['ci_high']:.2f}], {_p_text(t['p'])}\n"
             f"condition × size: {_p_text(tests.loc[TEST_SIZE_INTERACTION, 'p'])}")
-    ax.text(0.98, 1.0, note, transform=ax.transAxes, ha="right", va="top", fontsize=7)
+    ax.text(0.98, y_note, note, transform=ax.transAxes, ha="right", va="top", fontsize=7)
     ax.set_xticks(x, [f"{s:g}" for s in sizes])
     ax.set_xlabel("Prey diameter (mm)")
     ax.set_ylabel(ylabel)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, y_legend), ncol=2)
     fig.savefig(out / f"{stem}_by_prey_size.png")
     plt.close(fig)
     return fig
