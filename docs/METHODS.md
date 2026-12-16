@@ -47,7 +47,12 @@ Bouts from the same fish are not independent: an active fish makes many bouts of
 
 ### Analysis 2: time course within the 20 s
 - Time as a continuous variable: `count ~ condition × time + size + day`. The interaction tests whether the response rises or falls over time differently in the two groups.
-- Time as a category (10 bins of 2 s): unfed/fed RR for each bin, corrected with Benjamini–Hochberg over the 10 bins (stars in the figures).
+- Time as a category (10 bins of 2 s): unfed/fed RR for each bin, corrected with Benjamini–Hochberg over the 10 bins (reported in `stats_by_time_bin.csv`, not in the figures).
+
+### Statistics shown in the figures
+- **By prey size:** if the condition × size interaction is significant (p < 0.05), the figure shows its p-value and stars for each size (q). Otherwise it shows only the overall RR with 95% CI and p-value: without an interaction, stars on single sizes would wrongly suggest that the effect is limited to those sizes.
+- **Time course:** only the p-value of the condition × time interaction.
+- All contrasts by size and by bin are in `stats_by_prey_size.csv` and `stats_by_time_bin.csv`.
 
 ### Error bars and bands
 Mean ± **SEM** across fish: it shows how precise the mean is, not how much fish vary (the points of individual fish show that).

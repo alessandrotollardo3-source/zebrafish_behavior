@@ -68,7 +68,14 @@ BEHAVIOURS = {
                   "Contralateral routine turns per s", "routine_turn_contra"),
 }
 
-FED_COLOR, UNFED_COLOR = "#4C72B0", "#DD8452"
+FED_COLOR, UNFED_COLOR = "#ED1C24", "#22AAE1"  # as in Zaupa et al. 2024, Neuron (fed red, not fed blue)
+ALPHA = 0.05   # per-size stars are drawn only if the condition x size interaction is below this
+
+# test names in stats_tests.csv, also used to annotate the figures
+TEST_OVERALL = "GEE Poisson, unfed/fed, all sizes"
+TEST_SIZE_INTERACTION = "GEE Poisson, condition x size interaction"
+TEST_TIME_INTERACTION = "GEE Poisson time course, condition x time (ratio per s)"
+
 GROUPS = [("fed", FED_COLOR, "o"), ("unfed", UNFED_COLOR, "s")]
 
 
@@ -205,7 +212,7 @@ def stats_per_size(ps, key):
     res = gee_poisson(d, f"count ~ C(condition) + C(size){day}")
     rr, (lo, hi), p = np.exp(res.params[cond]), np.exp(res.conf_int().loc[cond]), res.pvalues[cond]
     lines.append(f"{key}, all sizes: rate ratio unfed/fed = {rr:.2f} (95% CI {lo:.2f}-{hi:.2f}), Wald p = {p:.3g}")
-    rows.append({"behaviour": key, "test": "GEE Poisson, unfed/fed, all sizes",
+    rows.append({"behaviour": key, "test": TEST_OVERALL,
                  "estimate": rr, "ci_low": lo, "ci_high": hi, "p": p})
 
     res_i = gee_poisson(d, f"count ~ C(condition) * C(size){day}")
@@ -226,7 +233,7 @@ def stats_per_size(ps, key):
     by_size["q_BH"] = multipletests(by_size["p"], method="fdr_bh")[1]
     p_int = _wald_terms(res_i, f"{cond}:")
     lines.append(f"{key}: condition x size interaction, Wald p = {p_int:.3g}")
-    rows.append({"behaviour": key, "test": "GEE Poisson, condition x size interaction",
+    rows.append({"behaviour": key, "test": TEST_SIZE_INTERACTION,
                  "estimate": np.nan, "ci_low": np.nan, "ci_high": np.nan, "p": p_int})
 
     if day:
@@ -248,7 +255,7 @@ def stats_time_course(tc, key):
     line = (f"{key}, time course ({TIME_BIN_S:g} s bins, time continuous): change per s "
             f"fed x{slope_fed:.3f}, unfed x{slope_unfed:.3f}; condition x time = {np.exp(p[inter]):.3f} per s "
             f"(95% CI {lo:.3f}-{hi:.3f}), Wald p = {res.pvalues[inter]:.3g}")
-    row = {"behaviour": key, "test": "GEE Poisson time course, condition x time (ratio per s)",
+    row = {"behaviour": key, "test": TEST_TIME_INTERACTION,
            "estimate": np.exp(p[inter]), "ci_low": lo, "ci_high": hi, "p": res.pvalues[inter]}
 
     # per-bin unfed/fed contrasts from a model with time as categorical, BH over the bins
@@ -288,8 +295,16 @@ def _stars(q):
     return "***" if q < 0.001 else "**" if q < 0.01 else "*" if q < 0.05 else ""
 
 
-def plot_per_size(ps, by_size, key, out):
-    """Rate per prey size: individual fish (faint points) and mean ± SEM across fish."""
+def _p_text(p):
+    return "p < 0.001" if p < 0.001 else f"p = {p:.3f}" if p < 0.1 else f"p = {p:.2f}"
+
+
+def plot_per_size(ps, by_size, tests, key, out):
+    """Rate per prey size: individual fish (faint points) and mean ± SEM across fish.
+
+    Annotation: if the condition x size interaction is significant, its p value and per-size stars
+    (BH q); otherwise only the overall unfed/fed rate ratio, with no per-size stars.
+    """
     _style()
     ylabel, stem = BEHAVIOURS[key][2], BEHAVIOURS[key][3]
     ps = ps.assign(rate=ps["count"] / ps["exposure_s"])
@@ -298,18 +313,28 @@ def plot_per_size(ps, by_size, key, out):
     rng = np.random.default_rng(0)
     fig, ax = plt.subplots(figsize=(3.5, 2.6))
     for cond, col, mk in GROUPS:
-        dx = -0.15 if cond == "fed" else 0.15
+        # means of both groups sit on the size tick; only the single-fish points are set side by side
+        dx = -0.13 if cond == "fed" else 0.13
         d = ps[ps["condition"] == cond]
         xi = x[np.searchsorted(sizes, d["prey_diameter_mm"])] + dx + rng.uniform(-0.06, 0.06, len(d))
-        ax.scatter(xi, d["rate"], s=4, color=col, alpha=0.25, linewidths=0, zorder=1)
+        ax.scatter(xi, d["rate"], s=4, color=col, alpha=0.35, linewidths=0, zorder=1)
         g = d.groupby("prey_diameter_mm")["rate"]
-        ax.errorbar(x + dx, g.mean().reindex(sizes), yerr=g.sem().reindex(sizes), fmt=mk + "-",
+        ax.errorbar(x, g.mean().reindex(sizes), yerr=g.sem().reindex(sizes), fmt=mk + "-",
                     color=col, ms=4, lw=1.2, capsize=2, label=cond, zorder=3)
     ymax = ps["rate"].max()
-    ax.set_ylim(-0.02 * ymax, ymax * 1.15)
-    for i, sz in enumerate(sizes):
-        q = by_size.loc[np.isclose(by_size["prey_diameter_mm"], sz), "q_BH"].iloc[0]
-        ax.text(i, ymax * 1.04, _stars(q), ha="center", va="bottom", fontsize=8)
+    ax.set_ylim(-0.02 * ymax, ymax * 1.25)
+    tests = tests.set_index("test")
+    p_int = tests.loc[TEST_SIZE_INTERACTION, "p"]
+    if p_int < ALPHA:
+        for i, sz in enumerate(sizes):
+            q = by_size.loc[np.isclose(by_size["prey_diameter_mm"], sz), "q_BH"].iloc[0]
+            ax.text(i, ymax * 1.04, _stars(q), ha="center", va="bottom", fontsize=8)
+        note = f"condition × size: {_p_text(p_int)}"
+    else:
+        t = tests.loc[TEST_OVERALL]
+        note = (f"unfed/fed = {t['estimate']:.2f} [{t['ci_low']:.2f}–{t['ci_high']:.2f}], "
+                f"{_p_text(t['p'])}")
+    ax.text(0.98, 1.0, note, transform=ax.transAxes, ha="right", va="top", fontsize=7)
     ax.set_xticks(x, [f"{s:g}" for s in sizes])
     ax.set_xlabel("Prey diameter (mm)")
     ax.set_ylabel(ylabel)
@@ -319,8 +344,8 @@ def plot_per_size(ps, by_size, key, out):
     return fig
 
 
-def plot_time_course(tc, by_bin, key, out):
-    """Rate per time bin within a presentation, mean ± SEM across fish; stars = per-bin BH q."""
+def plot_time_course(tc, tests, key, out):
+    """Rate per time bin within a presentation, mean ± SEM across fish; p = condition x time."""
     _style()
     ylabel, stem = BEHAVIOURS[key][2], BEHAVIOURS[key][3]
     n_pres = tc["presentation"].nunique()
@@ -333,9 +358,9 @@ def plot_time_course(tc, by_bin, key, out):
         ax.fill_between(t, g.mean() - g.sem(), g.mean() + g.sem(), color=col, alpha=0.2, lw=0)
         ax.plot(t, g.mean(), mk + "-", color=col, ms=3, lw=1.2, label=cond)
     top = per_fish.groupby(["condition", "bin"])["rate"].agg(lambda s: s.mean() + s.sem()).max()
-    for _, r in by_bin.iterrows():
-        ax.text((r["bin"] + 0.5) * TIME_BIN_S, top * 1.04, _stars(r["q_BH"]),
-                ha="center", va="bottom", fontsize=8)
+    p_int = tests.set_index("test").loc[TEST_TIME_INTERACTION, "p"]
+    ax.text(0.98, 0.99, f"condition × time: {_p_text(p_int)}", transform=ax.transAxes,
+            ha="right", va="top", fontsize=7)
     ax.set_xlim(0, PRESENTATION_S)
     ax.set_ylim(0, top * 1.15)
     ax.set_xlabel("Time from prey onset (s)")
@@ -371,8 +396,8 @@ def main():
         t2, by_bin, l2 = stats_time_course(tc, key)
         ps.to_csv(out / f"{stem}_counts_per_size.csv", index=False)
         tc.to_csv(out / f"{stem}_counts_per_time_bin.csv", index=False)
-        plot_per_size(ps, by_size, key, out)
-        plot_time_course(tc, by_bin, key, out)
+        plot_per_size(ps, by_size, t1, key, out)
+        plot_time_course(tc, t2, key, out)
         all_tests += [t1, t2]
         all_by_size.append(by_size)
         all_by_bin.append(by_bin)
