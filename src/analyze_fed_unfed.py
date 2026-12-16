@@ -72,7 +72,7 @@ FED_COLOR, UNFED_COLOR = "#ED1C24", "#22AAE1"  # as in Zaupa et al. 2024, Neuron
 
 # Top of the y axis in the prey size figures (None = all points in range). Fish above it are drawn as
 # triangles on the top edge; means, SEM and statistics always include them.
-RATE_AXIS_MAX = {"jturn_ipsi": 0.6, "rt_contra": None}
+RATE_AXIS_MAX = {"jturn_ipsi": 0.6, "rt_contra": 0.6}
 
 # test names in stats_tests.csv, also used to annotate the figures
 TEST_OVERALL = "GEE Poisson, unfed/fed, all sizes"

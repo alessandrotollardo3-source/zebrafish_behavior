@@ -51,7 +51,7 @@ Bouts from the same fish are not independent: an active fish makes many bouts of
 
 ### Statistics shown in the figures
 - **By prey size:** stars for each size (q), plus the overall RR with 95% CI and p-value, and the p-value of the condition × size interaction. If the interaction is not significant, stars on single sizes do not show that the effect is limited to those sizes.
-- **Axis range (ipsilateral J-turns by prey size):** the y axis stops at 0.6 per s so that the means are readable. Fish above it are drawn as triangles on the top edge; they are included in means, SEM and statistics (`RATE_AXIS_MAX` in the script).
+- **Axis range (both figures by prey size):** the y axis stops at 0.6 per s so that the means are readable. Fish above it are drawn as triangles on the top edge; they are included in means, SEM and statistics (`RATE_AXIS_MAX` in the script).
 - **Time course:** only the p-value of the condition × time interaction.
 - All contrasts by size and by bin are in `stats_by_prey_size.csv` and `stats_by_time_bin.csv`.
 
