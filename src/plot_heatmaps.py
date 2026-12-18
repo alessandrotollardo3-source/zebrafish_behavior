@@ -180,7 +180,7 @@ def plot_three(mats, row_labels, col_labels, n_fish, fname, pause_cols, group_ev
             ax.set_ylabel("bout category")
     else:
         axes[0].set_ylabel("bout category")
-    fig.supxlabel("epoch (prey diameter, side where the prey starts)", fontsize=9)
+    fig.supxlabel("epoch (dot diameter, side where the stimulus starts)", fontsize=9)
     fig.savefig(fname)
     plt.close(fig)
     return fig
