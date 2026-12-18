@@ -30,8 +30,8 @@ Outputs in `--out`:
 - `stats_by_prey_size.csv`, `stats_by_time_bin.csv`: unfed/fed rate ratio for each size and each 2 s bin
 - `protocol_schedule.csv`: prey presentations as read from the data (onset, diameter, side)
 - For each behaviour (`jturn_ipsi`, `routine_turn_contra`):
-  - `*_counts_per_size.csv`, `*_counts_per_time_bin.csv`: counts per fish
-  - `*_by_prey_size.png`, `*_time_course.png`: figures
+  - `*_counts_per_size.csv`, `*_counts_per_time_bin.csv`, `*_counts_per_time_bin_0.5s.csv`: counts per fish
+  - `*_by_prey_size.png`, `*_time_course.png`, `*_time_course_by_prey_size.png` (one panel per prey size, fed vs unfed, 0.5 s bins with Gaussian smoothing): figures
 
 Methods are described in the project doc "metodi-analisi-fed-unfed".
 
