@@ -12,7 +12,7 @@ For each behaviour, two analyses:
   2. Time course within the 20 s presentation: rate per fish in 2 s bins (14 presentations summed),
      compared with a Poisson GEE with a condition x time interaction (time as continuous), plus
      unfed/fed per bin (time as categorical, Benjamini-Hochberg over the 10 bins).
-     Also a descriptive figure per prey size (0.5 s bins, Gaussian smoothing, fed vs unfed; no test).
+     Time course figures are drawn in 0.5 s bins with Gaussian smoothing (pooled and per prey size).
 
 Usage (from the repo folder, in the conda env of environment.yml):
 
@@ -356,28 +356,41 @@ def plot_per_size(ps, by_size, tests, key, out):
     return fig
 
 
-def plot_time_course(tc, tests, key, out):
-    """Rate per time bin within a presentation, mean ± SEM across fish; p = condition x time."""
+def plot_time_course(tc_fine, tests, key, out):
+    """Rate over the presentation, all sizes pooled, fed vs unfed, mean ± SEM across fish.
+
+    Each fish's rate pools the 14 presentations in 0.5 s bins (tc_fine) and is smoothed with a
+    Gaussian kernel (SMOOTH_SIGMA_S) before averaging. The p value is the condition x time test,
+    computed on the TIME_BIN_S counts (not on the smoothed curves).
+    """
     _style()
     ylabel, stem = BEHAVIOURS[key][2], BEHAVIOURS[key][3]
-    n_pres = tc["presentation"].nunique()
-    per_fish = (tc.groupby(["fish", "condition", "bin"])["count"].sum() / (n_pres * TIME_BIN_S)
-                ).rename("rate").reset_index()
+    bin_s = float(tc_fine["exposure_s"].iloc[0])
+    counts = (tc_fine.groupby(["condition", "fish", "bin"])
+                     .agg(count=("count", "sum"), exposure_s=("exposure_s", "sum")))
+    rate = (counts["count"] / counts["exposure_s"]).unstack("bin")   # rows: condition, fish
+    smooth = pd.DataFrame(_gaussian_smooth(rate.to_numpy(), SMOOTH_SIGMA_S / bin_s),
+                          index=rate.index, columns=rate.columns)
+    t = (rate.columns.to_numpy() + 0.5) * bin_s
     fig, ax = plt.subplots(figsize=(3.5, 2.6))
-    for cond, col, mk in GROUPS:
-        g = per_fish[per_fish["condition"] == cond].groupby("bin")["rate"]
-        t = (g.mean().index + 0.5) * TIME_BIN_S
-        ax.fill_between(t, g.mean() - g.sem(), g.mean() + g.sem(), color=col, alpha=0.2, lw=0)
-        ax.plot(t, g.mean(), mk + "-", color=col, ms=3, lw=1.2, label=cond)
-    top = per_fish.groupby(["condition", "bin"])["rate"].agg(lambda s: s.mean() + s.sem()).max()
+    top = 0.0
+    for cond, col, _ in GROUPS:
+        s = smooth.xs(cond, level="condition")
+        m, e = s.mean().to_numpy(), s.sem().to_numpy()
+        ax.fill_between(t, m - e, m + e, color=col, alpha=0.2, lw=0)
+        ax.plot(t, m, "-", color=col, lw=1.2, label=f"{cond} (n = {len(s)})")
+        top = max(top, np.nanmax(m + e))
     p_int = tests.set_index("test").loc[TEST_TIME_INTERACTION, "p"]
     ax.text(0.98, 0.99, f"condition × time: {_p_text(p_int)}", transform=ax.transAxes,
             ha="right", va="top", fontsize=7)
     ax.set_xlim(0, PRESENTATION_S)
+    ax.set_xticks(np.arange(0, PRESENTATION_S + 1, 5))
     ax.set_ylim(0, top * 1.15)
     ax.set_xlabel("Time from prey onset (s)")
     ax.set_ylabel(ylabel)
-    ax.legend(loc="lower right")
+    ax.legend(loc="lower right", ncol=2)
+    fig.text(0.5, -0.04, f"{bin_s:g} s bins, Gaussian smoothing σ = {SMOOTH_SIGMA_S:g} s, mean ± SEM; "
+             f"test on {TIME_BIN_S:g} s bins", ha="center", va="top", fontsize=6)
     fig.savefig(out / f"{stem}_time_course.png")
     plt.close(fig)
     return fig
@@ -466,7 +479,7 @@ def main():
         tc_fine = counts_per_time_bin(b, fish_info, schedule, TIME_BIN_BY_SIZE_S)
         tc_fine.to_csv(out / f"{stem}_counts_per_time_bin_{TIME_BIN_BY_SIZE_S:g}s.csv", index=False)
         plot_per_size(ps, by_size, t1, key, out)
-        plot_time_course(tc, t2, key, out)
+        plot_time_course(tc_fine, t2, key, out)
         plot_time_course_by_size(tc_fine, key, out)
         all_tests += [t1, t2]
         all_by_size.append(by_size)

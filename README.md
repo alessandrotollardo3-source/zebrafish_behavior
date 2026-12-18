@@ -31,7 +31,7 @@ Outputs in `--out`:
 - `protocol_schedule.csv`: prey presentations as read from the data (onset, diameter, side)
 - For each behaviour (`jturn_ipsi`, `routine_turn_contra`):
   - `*_counts_per_size.csv`, `*_counts_per_time_bin.csv`, `*_counts_per_time_bin_0.5s.csv`: counts per fish
-  - `*_by_prey_size.png`, `*_time_course.png`, `*_time_course_by_prey_size.png` (one panel per prey size, fed vs unfed, 0.5 s bins with Gaussian smoothing): figures
+  - `*_by_prey_size.png`, `*_time_course.png` (all sizes pooled), `*_time_course_by_prey_size.png` (one panel per prey size): figures; time courses drawn in 0.5 s bins with Gaussian smoothing, tests on 2 s bins
 
 Methods are described in the project doc "metodi-analisi-fed-unfed".
 
