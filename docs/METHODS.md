@@ -9,10 +9,10 @@
   - 600 s of darkness (baseline);
   - 7 sizes of a virtual UV prey, diameter 0.1, 0.3, 0.5, 0.7, 1, 2, 3 mm (1–30°);
   - for each size: 20 s of prey on one side, 20 s pause, 20 s on the other side, 40 s pause (140 s after the last size);
-  - prey arc from ±20° to ±90° at 90°/s; +20° = left.
+  - prey arc from ±20° to ±90° at 90°/s; −20° = left visual field, +20° = right.
   - The order of sizes is fixed: 0.1, 0.7, 3, 0.3, 1, 0.5, 2 mm.
 - **Pipeline:** SLEAP (sleap-nn 0.3.5) → `slp_to_lp.py` (Lightning Pose format; missing keypoints interpolated) → Megabouts 0.1.2 via BehaviorScreen (`exclude_CS=False`) → `bouts.csv`. Run as a whole by `prelim_exp.sh`.
-- **Fish exclusion:** before Megabouts, `prelim_exp.sh` excludes fish with **more than 40% interpolated frames** (at least one keypoint missing in the frame). Excluded fish do not appear in `bouts.csv`. **39 fed and 42 unfed** fish remain.
+- **Fish exclusion:** before Megabouts, `prelim_exp.sh` excludes fish with **more than 40% interpolated frames** (at least one keypoint missing in the frame). Excluded fish do not appear in `bouts.csv`. **42 fed and 39 unfed** fish remain.
 - **Bout filters** (in `analyze_fed_unfed.py` and `plot_heatmaps.py`):
   - classifier probability > 0.5;
   - no head–tail inversion (`heading_flip`): 5,842 bouts removed;
@@ -79,7 +79,7 @@ Mean ± **SEM** across fish: it shows how precise the mean is, not how much fish
 ## 6. Limitations
 - **Fixed order of sizes:** size and position in the session are confounded.
 - **One presentation per size and side** per fish: single-fish measures are noisy.
-- **Left/right convention for bouts** (sign −1 = left, from BehaviorScreen) not verified on video. J-turns toward the prey appear as "right" when the prey is "left": one of the two conventions is probably inverted. The ipsi/contra analyses do not depend on this.
+- **Left/right convention:** prey −20° = left visual field (corrected on 18 Dec 2026; earlier heatmaps had prey sides swapped), bout sign −1 = left (BehaviorScreen). The two are consistent: J-turns toward the prey have the same sign as the prey arc. The ipsi/contra analyses never depended on the naming.
 - **Contralateral routine turns as avoidance:** to be confirmed. In an exploratory analysis their rate during prey did not exceed the rate expected from the pauses; the fed/unfed difference may partly reflect fewer routine turns overall in unfed fish.
 - **Oscillations in the time course** (peaks about every 3 s in both groups): probably linked to prey motion, to be checked against the protocol.
 - No correction for multiple comparisons across behaviours and across analyses.

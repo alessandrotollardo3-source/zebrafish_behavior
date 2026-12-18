@@ -39,10 +39,11 @@ SHORT = ["AS", "S1", "S2", "SCS", "LCS", "BS", "JT", "HAT", "RT", "SAT", "O", "L
 CATS = [i for i in range(len(CATEGORY_NAMES)) if i not in EXCLUDE_CATEGORIES]
 
 # Side conventions.
-# Prey: in the ZebVR protocol an arc starting at +20 deg is on the left, -20 deg on the right.
-PREY_LEFT_SIGN = 1
-# Bout: BehaviorScreen labels sign -1 as LEFT. Not yet verified on video: if it turns out to be
-# the other way round, set this to 1 and the left/right turn rows swap names.
+# Prey: in the ZebVR protocol an arc starting at -20 deg is in the fish's left visual field,
+# +20 deg in the right one.
+PREY_LEFT_SIGN = -1
+# Bout: BehaviorScreen labels sign -1 as LEFT. Consistent with the prey convention above: a turn
+# toward the prey (ipsi) has the same sign as the prey arc.
 BOUT_LEFT_SIGN = -1
 
 PAUSE_S = 20.0                                  # first 20 s after each presentation
