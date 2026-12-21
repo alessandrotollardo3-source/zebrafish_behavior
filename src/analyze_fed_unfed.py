@@ -331,7 +331,7 @@ def plot_per_size(ps, by_size, tests, key, out):
                        marker="^", color=col, alpha=0.7, linewidths=0, zorder=4, clip_on=False)
         g = d.groupby("prey_diameter_mm")["rate"]
         ax.errorbar(x, g.mean().reindex(sizes), yerr=g.sem().reindex(sizes), fmt=mk + "-",
-                    color=col, ms=4, lw=1.2, capsize=2, label=cond, zorder=3)
+                    color=col, ms=4, lw=1.2, capsize=2, label=f"{cond} (n = {d['fish'].nunique()})", zorder=3)
     ymax = ps["rate"].max()
     if cap is None:   # stars and tests inside the axes, above the points
         ax.set_ylim(-0.02 * ymax, ymax * 1.35)
@@ -348,7 +348,7 @@ def plot_per_size(ps, by_size, tests, key, out):
             f"condition × size: {_p_text(tests.loc[TEST_SIZE_INTERACTION, 'p'])}")
     ax.text(0.98, y_note, note, transform=ax.transAxes, ha="right", va="top", fontsize=7)
     ax.set_xticks(x, [f"{s:g}" for s in sizes])
-    ax.set_xlabel("Prey diameter (mm)")
+    ax.set_xlabel("Dot diameter (mm)")
     ax.set_ylabel(ylabel)
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, y_legend), ncol=2)
     fig.savefig(out / f"{stem}_by_prey_size.png")
@@ -386,7 +386,7 @@ def plot_time_course(tc_fine, tests, key, out):
     ax.set_xlim(0, PRESENTATION_S)
     ax.set_xticks(np.arange(0, PRESENTATION_S + 1, 5))
     ax.set_ylim(0, top * 1.15)
-    ax.set_xlabel("Time from prey onset (s)")
+    ax.set_xlabel("Time from stimulus onset (s)")
     ax.set_ylabel(ylabel)
     ax.legend(loc="lower right", ncol=2)
     fig.text(0.5, -0.04, f"{bin_s:g} s bins, Gaussian smoothing σ = {SMOOTH_SIGMA_S:g} s, mean ± SEM; "
@@ -444,7 +444,7 @@ def plot_time_course_by_size(tc, key, out):
     axes[-1].legend(handles, labels, loc="upper left")
     axes[-1].text(0.0, 0.45, f"{bin_s:g} s bins, Gaussian smoothing\nσ = {SMOOTH_SIGMA_S:g} s, "
                   "mean ± SEM across fish", transform=axes[-1].transAxes, ha="left", va="top", fontsize=7)
-    fig.supxlabel("Time from prey onset (s)", fontsize=9)
+    fig.supxlabel("Time from stimulus onset (s)", fontsize=9)
     fig.supylabel(ylabel, fontsize=9)
     fig.savefig(out / f"{stem}_time_course_by_prey_size.png")
     plt.close(fig)
